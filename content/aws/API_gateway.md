@@ -1,40 +1,35 @@
 ---
 url: /aws/api_gateway/
-tags: [git]
-description: Note sur l'utilisation d'AWS gateway.
+tags: [aws, api-gateway]
+description: Exposer une API sur internet avec Amazon API Gateway et en restreindre l'accès.
 title: Amazon API Gateway
 menus: aws
 ---
 # Amazon API Gateway
 
-API Gateway permet d’exposer une API sur internet de manière sécurisée.
-Cette article montre comment configurer API Gateway pour exposer une API exposée en HTTPS sur internet avec un accès restreint.
+API Gateway permet d'exposer une API sur internet de manière sécurisée. Cet article montre comment l'utiliser devant une API existante, accessible en HTTPS, et comment en restreindre l'accès.
 
-## Exposition de l’API en HTTPS
+Il concerne les API de type **REST** : les certificats client et les clés d'API décrits ici n'existent pas pour les API de type HTTP.
 
-API Gateway ne prend un compte qu’un certains nombre de certificat racine non listé dans la documentation.
+## Certificat HTTPS de votre serveur
 
-Des tests effectués le 5 janvier 2016 montre que les certificats gratuit [Start SSL](https://www.startssl.com/) et [letsencrypt](https://letsencrypt.org/) ne sont pas supportés. Ceci se traduit par le message d’erreur suivant lors des appels à API Gateway lorsque le certificat racine n’est pas accepté :
+API Gateway n'accepte que les certificats émis par une [autorité qu'il reconnaît](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-supported-certificate-authorities-for-http-endpoints.html). [Let's Encrypt](https://letsencrypt.org/) en fait partie.
 
-````
+Si le certificat n'est pas accepté, les appels à API Gateway renvoient cette erreur :
+
+````json
 {"message": "Internal server error"}
 ````
 
-Les certificats [Gandi](https://www.gandi.net/) sont supportés.
+## Réserver votre serveur à API Gateway
 
-## Configuration de l’authentification forte
+Votre serveur est exposé sur internet. Un certificat client lui permet de vérifier que les appels viennent bien d'API Gateway ([documentation](https://docs.aws.amazon.com/apigateway/latest/developerguide/getting-started-client-side-ssl-authentication.html)) :
 
-L’authentification forte permet de s’assurer que seul API Gateway peut accèder à l’API que vous avez exposé sur internet.
+1. Créer un certificat client dans API Gateway.
+2. Associer ce certificat à l'étape de déploiement (_stage_).
+3. Configurer votre serveur pour n'accepter que ce certificat.
 
-Dans API Gateway, il faut :
-
-1. Créer un certificat client
-2. Associer ce certificat client lors du déploiement
-3. Configurer votre serveur pour autoriser uniquement ce certificat client
-
-## Configuration apache
-
-Pour autoriser uniquement API gateway accéder à votre serveur apache, il faut ajouter le certificat client généré par AWS sur votre serveur (ici /etc/apache2/ssl/apigateway.pem) et mettre les lignes suivantes dans votre configuration apache :
+Avec Apache, copier le certificat sur le serveur, ici dans `/etc/apache2/ssl/apigateway.pem`, puis ajouter à la configuration :
 
 ````
 SSLVerifyClient require
@@ -42,69 +37,68 @@ SSLVerifyDepth 1
 SSLCACertificateFile /etc/apache2/ssl/apigateway.pem
 ````
 
-## Configuration d’un domaine spécifique
+Ce certificat expire au bout de 365 jours : il faut prévoir son renouvellement.
 
-API gateway permet d’être hébergé sous votre propre nom de domaine.
-Pour cela, il vous faut votre certificat HTTPS ainsi que la possibilité d’ajouté un CNAME dans votre DNS.
+## Utiliser votre nom de domaine
 
-Dans la suite des exemples, nous aurons créé le domaine https://api.exemple.com
+API Gateway peut répondre sur [votre propre nom de domaine](https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-custom-domains.html). Il faut un certificat pour ce domaine dans AWS Certificate Manager, et pouvoir ajouter un CNAME dans votre DNS.
 
-## Sécurisation de l’accès à API gateway
+Dans la suite des exemples, le domaine est `api.exemple.com`.
 
-API gateway met à disposition deux éléments distincts pour sécuriser l’accès : gestion d’une clé dans le header et/ou signature de la requête.
-Les deux options peuvent être activées indépendamment l’une de l’autre.
+## Restreindre l'accès à l'API
 
-## Gestion de la clé dans le header
+### Signature des requêtes
 
-Pour activer cette option, il faut activer l’option API Key Required dans les paramètres d’autorisation de la requête.
-Les clés peuvent être générées dans le section API Key.
+Choisir l'autorisation `AWS_IAM` dans les paramètres de la méthode. Les clients doivent alors signer leurs requêtes avec la [signature v4 d'AWS](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_sigv.html).
 
-Les clients devront alors transmettre la clé dans le header sous cette forme :
+Le rôle ou l'utilisateur IAM du client doit avoir ce droit, ici limité aux appels `GET` de l'étape `prod` :
 
-````
-x-api-key: <GENERATED KEY>
-````
-
-## Signature des requêtes
-
-Pour activer cette option, il faut sélectionner l’option AWS_IAM dans les paramètres d’autorisation de la requête.
-Les clients doivent alors signer les requêtes en respectant la [signature v4 d’aws](http://docs.aws.amazon.com/general/latest/gr/signature-version-4.html).
-Les clés pour cette signature sont à gérer dans la console [IAM](https://aws.amazon.com/documentation/iam/).
-
-L’utilisateur créé doit avoir les droits suivants :
-
-````
+````json
 {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "Stmt1452017440000",
-            "Effect": "Allow",
-            "Action": [
-                "execute-api:invoke"
-            ],
-            "Resource": [
-                "ARN de l'API créee"
-            ]
-        }
-    ]
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "execute-api:Invoke",
+      "Resource": "arn:aws:execute-api:eu-west-1:ID_COMPTE:ID_API/prod/GET/*"
+    }
+  ]
 }
 ````
 
-### Exemple de signature en PHP
+Exemple en PHP, avec le SDK AWS (`composer require aws/aws-sdk-php`) :
 
 ````php
 <?php
 
 require_once 'vendor/autoload.php';
-use Aws\Signature\SignatureV4;
-use Aws\Credentials\Credentials;
 
-$signature = new SignatureV4("execute-api" , "eu-west-1");
-$client = new GuzzleHttp\Client();
-$request = new \GuzzleHttp\Psr7\Request('GET', 'https://api.exemple.com/prod/2');
-$credentials = new Credentials("KEY", "SECRET");
-$req = $signature->signRequest($request, $credentials);
-$response = $client->send($req);
+use Aws\Credentials\CredentialProvider;
+use Aws\Signature\SignatureV4;
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\Request;
+
+// Cherche les identifiants dans l'environnement, le profil AWS ou le rôle du serveur.
+$provider = CredentialProvider::defaultProvider();
+$credentials = $provider()->wait();
+
+$request = new Request('GET', 'https://api.exemple.com/prod/2');
+$signature = new SignatureV4('execute-api', 'eu-west-1');
+
+$response = (new Client())->send($signature->signRequest($request, $credentials));
 echo $response->getBody();
+````
+
+Ne jamais écrire les clés d'accès dans le code.
+
+### Clé d'API
+
+Une clé d'API identifie un client, pour suivre et limiter sa consommation avec un [plan d'utilisation](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html).
+
+**Elle ne suffit pas à protéger une API** : AWS déconseille de s'en servir comme authentification. Il faut la combiner avec la signature des requêtes, Amazon Cognito ou un _Lambda authorizer_.
+
+Pour l'activer, cocher _API key required_ dans les paramètres de la méthode, puis associer la clé à un plan d'utilisation. Les clients transmettent la clé dans cet en-tête :
+
+````
+x-api-key: CLE_GENEREE
 ````
