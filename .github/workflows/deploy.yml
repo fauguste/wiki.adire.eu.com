@@ -34,15 +34,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
-
       - name: Build
-        run: bundle exec jekyll build --future
-        env:
-          JEKYLL_ENV: production
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE:/project" \
+            ghcr.io/gohugoio/hugo:v0.174.0 build --panicOnWarning
 
       - name: Connexion AWS par rôle
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
@@ -52,12 +48,12 @@ jobs:
 
       - name: Simulation
         if: github.event_name == 'workflow_dispatch' && !inputs.publier
-        run: aws s3 sync _site "s3://$BUCKET" --delete --dryrun
+        run: aws s3 sync public "s3://$BUCKET" --delete --dryrun
 
       - name: Publication
         if: github.event_name == 'release' || inputs.publier
         run: |
-          aws s3 sync _site "s3://$BUCKET" --delete \
+          aws s3 sync public "s3://$BUCKET" --delete \
             --cache-control "public, no-transform, max-age=1200, s-maxage=1200"
           aws cloudfront create-invalidation \
             --distribution-id "$DISTRIBUTION_ID" --paths "/*"

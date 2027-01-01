@@ -1,10 +1,7 @@
 ---
-
-layout: default
-permalink: /git/branch/
-tags: git
+url: /git/branch/
+tags: [git]
 description: Commandes basics de gestion des branches
-
 title: Branch
 menus: git
 ---
@@ -13,8 +10,12 @@ menus: git
 
 ## Suppression d'une branche locale
 
-    git branch -D BRANCH_NAME
+````
+git branch -D BRANCH_NAME
+````
 
 ## Suppression des toutes les branches locales
 
-    git branch | grep -v "master" | xargs git branch -D
+````
+git branch | grep -v "master" | xargs git branch -D
+````

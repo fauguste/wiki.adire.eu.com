@@ -1,0 +1,4 @@
+{{- /* Same markup as Jekyll, so that the minima stylesheet applies. */ -}}
+<div class="language-{{ .Type | default "plaintext" }} highlighter-rouge"><div class="highlight"><pre class="highlight"><code>
+{{- with .Type }}{{ (transform.HighlightCodeBlock $).Inner }}{{ else }}{{ .Inner }}{{ end -}}
+</code></pre></div></div>

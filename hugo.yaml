@@ -1,0 +1,40 @@
+baseURL: https://wiki.adire.eu.com/
+title: Adire Wiki
+
+params:
+  description: Bienvenue sur la base de connaissance de la société Adire.
+  email: contact@adire.eu.com
+
+# No section or tag listing pages.
+disableKinds: [section, taxonomy, term]
+
+# Each entry opens the menu named after its identifier.
+# A page joins it with "menus: <identifier>" in its front matter.
+menus:
+  header:
+    - name: AWS
+      identifier: aws
+      weight: 1
+    - name: Git Documentation
+      identifier: git
+      weight: 2
+    - name: Ubuntu
+      identifier: ubuntu
+      weight: 3
+    - name: Solr
+      identifier: solr
+      weight: 4
+
+# Keep the feed at /feed.xml
+outputFormats:
+  rss:
+    baseName: feed
+
+markup:
+  highlight:
+    noClasses: false
+  goldmark:
+    extensions:
+      linkify: false
+    renderer:
+      unsafe: true # some pages contain HTML tags

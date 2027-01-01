@@ -1,13 +1,9 @@
-version: '3'
-
 services:
   web:
     container_name: wiki
-    image: jekyll/jekyll
+    image: ghcr.io/gohugoio/hugo:v0.174.0
     volumes:
-      - .:/srv/jekyll
-      - ./vendor/bundle:/usr/local/bundle
-    command: jekyll serve
+      - .:/project
+    command: server --bind 0.0.0.0 --port 4000 --baseURL http://localhost:4000/
     ports:
       - "4000:4000"
-

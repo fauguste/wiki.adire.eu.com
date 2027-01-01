@@ -1,7 +1,6 @@
 ---
-layout: default
-permalink: /solr/index-documents-with-tika/
-tags: solr tika
+url: /solr/index-documents-with-tika/
+tags: [solr, tika]
 description: Indexation de documents présent dans un répertoire dans solr à l'aide de tika.
 title: Tika
 menus: solr
@@ -77,4 +76,4 @@ Il faut créer un fichier `data-config.xml` avec le contenu suivant (voir les co
 
 Le lancement de l'indexation s'effectue via l'IHM d'administration de solr : http://localhost:8983/solr/#/<CORE_NAME>/dataimport//dataimport
 
-<img src="/images/solr_datahandle_index.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_cloudfront">
+<p><img src="/images/solr_datahandle_index.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_cloudfront"></p>

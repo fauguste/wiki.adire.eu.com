@@ -6,12 +6,21 @@
 
 ## Prérequis
 
-[jekyll](https://jekyllrb.com/docs/installation/)
+[Hugo](https://gohugo.io/installation/) 0.174 ou plus récent, ou Docker.
 
 ## Lancer un serveur local
 ````
-bundle exec jekyll serve
+hugo server
 ````
+
+Ou avec Docker (http://localhost:4000) :
+````
+docker compose up
+````
+
+## Ajouter une page
+
+Créer un fichier Markdown dans `content/`. L'entête `url` fixe son adresse et `menus` le menu où elle apparaît (`aws`, `git`, `ubuntu` ou `solr`).
 
 ## Déploiement
 
