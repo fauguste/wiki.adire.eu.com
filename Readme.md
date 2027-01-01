@@ -6,11 +6,17 @@
 
 ## Prérequis
 
-[jekyll](https://jekyllrb.com/docs/installation/)
+Ruby 4.0 et [jekyll](https://jekyllrb.com/docs/installation/), ou Docker.
 
 ## Lancer un serveur local
 ````
+bundle install
 bundle exec jekyll serve
+````
+
+Ou avec Docker :
+````
+docker compose up
 ````
 
 

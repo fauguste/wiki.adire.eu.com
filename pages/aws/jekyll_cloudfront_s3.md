@@ -91,7 +91,7 @@ deploy:
 ````
 
 Le fichier `script/cibuild` :
-````
+````bash
 #!/usr/bin/env bash
 set -e # halt script on error
 

@@ -81,7 +81,7 @@ L’utilisateur créé doit avoir les droits suivants :
 ````
 ### Exemple de signature en PHP
 
-````
+````php
 <?php
 
 require_once 'vendor/autoload.php';

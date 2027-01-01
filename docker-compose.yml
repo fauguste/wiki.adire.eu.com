@@ -1,13 +1,11 @@
-version: '3'
-
 services:
   web:
     container_name: wiki
-    image: jekyll/jekyll
+    image: ruby:4.0
+    working_dir: /srv/jekyll
     volumes:
       - .:/srv/jekyll
       - ./vendor/bundle:/usr/local/bundle
-    command: jekyll serve
+    command: bash -c "bundle install && bundle exec jekyll serve --host 0.0.0.0"
     ports:
       - "4000:4000"
-
