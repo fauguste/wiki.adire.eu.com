@@ -1,0 +1,10 @@
+# mise.toml — versions des runtimes de l'outillage, pour le local et la CI.
+#
+#   mise install     # installe les versions ci-dessous
+#
+# Hugo n'est pas ici : sa version est fixée par l'image de docker-compose.yml.
+# Doc : https://mise.jdx.dev
+
+[tools]
+python = "3.14" # pre-commit
+node   = "24"   # commitlint

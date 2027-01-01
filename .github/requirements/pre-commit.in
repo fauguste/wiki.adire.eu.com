@@ -1,0 +1,4 @@
+# pre-commit pour la CI (.github/workflows/ci.yml).
+# pre-commit.txt en est généré, avec un hash par paquet : ne pas l'éditer à la main.
+# Dependabot (écosystème pip) bumpe ce fichier et régénère pre-commit.txt.
+pre-commit==4.7.0

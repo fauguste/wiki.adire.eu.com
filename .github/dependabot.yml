@@ -1,0 +1,130 @@
+# Dependabot — mises à jour de dépendances.
+#
+# Doc : https://docs.github.com/en/code-security/reference/supply-chain-security
+#       /dependabot-options-reference
+#
+# Cooldown : une version n'est proposée que 7 jours après sa publication, au cas
+# où elle serait compromise puis retirée. Les correctifs de sécurité n'attendent pas.
+version: 2
+updates:
+  # --- GitHub Actions ----------------------------------------------------
+  # Les actions sont épinglées par SHA : Dependabot sait les bumper en
+  # conservant le commentaire de version en fin de ligne.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+      - github-actions
+    groups:
+      # Une seule PR pour tous les bumps mineurs / patch, afin de réduire
+      # le bruit. Les majeures restent en PR séparées pour être revues.
+      actions-minor:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # --- Hooks pre-commit --------------------------------------------------
+  # Dependabot met à jour les `rev:` de .pre-commit-config.yaml. Sans cela,
+  # les revs dérivent silencieusement (c'est ce qui s'est produit : markdownlint
+  # et editorconfig-checker avaient plusieurs versions de retard).
+  - package-ecosystem: pre-commit
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+      - area/ci
+
+  # --- Outillage de la CI ------------------------------------------------
+  # pre-commit (pip) et commitlint (npm) sont installés en CI depuis des
+  # fichiers verrouillés avec un hash par paquet. Dependabot les tient à jour.
+  #
+  # .github/requirements/pre-commit.in → pre-commit.txt (pip-compile).
+  - package-ecosystem: pip
+    directory: "/.github/requirements"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+      - area/ci
+    groups:
+      pre-commit:
+        patterns:
+          - "*"
+
+  # package.json + package-lock.json à la racine.
+  # ⚠️  Un bump de @commitlint/* doit être reporté à la main dans
+  #     `additional_dependencies` du hook commitlint (.pre-commit-config.yaml).
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+      - javascript
+    groups:
+      commitlint:
+        patterns:
+          - "@commitlint/*"
+
+  # --- Hugo --------------------------------------------------------------
+  # L'image de docker-compose.yml est la seule source de la version de Hugo :
+  # le serveur local, la CI et le déploiement l'utilisent tous.
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+      include: scope
+    labels:
+      - dependencies
+
+  # mise n'est pas supporté par Dependabot : voir
+  # .github/workflows/mise-outdated.yml.

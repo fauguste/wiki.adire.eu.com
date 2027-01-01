@@ -1,0 +1,10 @@
+{
+  "name": "wiki-adire-tooling",
+  "private": true,
+  "description": "Outillage Node de la CI (commitlint).",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0"
+  }
+}

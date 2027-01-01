@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # jeton OIDC pour assumer le rôle AWS, sans clé
 
 concurrency:
   group: deploy-wiki
@@ -28,17 +27,20 @@ env:
 
 jobs:
   deploy:
+    name: Deploy
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # jeton OIDC pour assumer le rôle AWS, sans clé
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Build
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" \
-            -v "$GITHUB_WORKSPACE:/project" \
-            ghcr.io/gohugoio/hugo:v0.174.0 build --panicOnWarning
+        run: >-
+          docker compose run --rm --user "$(id -u):$(id -g)"
+          web build --panicOnWarning
 
       - name: Connexion AWS par rôle
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
