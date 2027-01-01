@@ -1,235 +1,159 @@
 ---
 url: /ubuntu/securisation.html
-tags: [git]
-description: Sécurisation des serveurs Ubuntu
+tags: [ubuntu, securite, apache]
+description: Les réglages de base pour sécuriser un serveur Ubuntu et Apache.
 title: Sécurisation
 menus: ubuntu
 ---
-# Sécurisation serveur ubuntu
+# Sécuriser un serveur Ubuntu
 
-Cette article liste les composants à installer et/ou configurer pour sécuriser un serveur Ubuntu 14.04
+Cet article liste les réglages de base pour sécuriser un serveur Ubuntu LTS (24.04 ou 26.04) et son serveur web Apache.
 
-## Fail2ban
+## Accès SSH
 
-Un module qui bannit les adresses IP des clients en fonction de règles prédéfinies : https://help.ubuntu.com/community/Fail2ban Le client est banni via des iptables sur un serveur au bout de N essai (maxretry) pour une durée paramétrable (bantime). On peut définir une liste blanche d’IP (ignore). Il y a un ensemble de filtre disponible sur ubuntu dans le répertoire :
+L'accès au serveur **doit** se faire par clé SSH, jamais par mot de passe. Chaque personne a sa propre clé. La clé privée **ne doit pas** être partagée et **doit** être protégée par une phrase secrète.
+
+### Créer une clé
+
+Sous Linux, macOS et Windows 10 ou plus récent :
 
 ````
-/etc/fail2ban/filter.d
+ssh-keygen -t ed25519 -C "prenom@poste"
 ````
 
-### Création d’une règle customisée
+La commande crée deux fichiers. Il faut garder `id_ed25519`, la clé privée, et transmettre à l'administrateur le contenu de `id_ed25519.pub`, la clé publique. Il l'ajoute au fichier `~/.ssh/authorized_keys` de l'utilisateur concerné.
 
-Vous pouvez créer des règles customisées pour interdire une adresse IP qui fait des tentatives infructueuses de login.
-Pour cela, les tentatives infructueuses doivent être loguée dans l’application.
+Avec PuTTY, l'outil [PuTTYgen](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) fait la même chose. Choisir le type EdDSA, remplir le commentaire et la phrase secrète, puis enregistrer la clé privée. La clé publique est le texte affiché en haut de la fenêtre :
 
-## Mise à jour automatique des patchs de sécurité
+<img src="/images/puttygen-1.png" class="img-fluid" alt="Fenêtre de PuTTYgen avec le commentaire et la phrase secrète à remplir">
 
-Pour sécuriser un serveur, il faut appliquer les patchs de sécurité [diffusés régulièrement par Ubuntu](http://www.ubuntu.com/usn/). Pour ceci, il faut suivre la procédure qui est décrite [ici](https://help.ubuntu.com/community/AutomaticSecurityUpdates). Certains patch affecte le noyau, pour qu’ils soient pris ne compte, il faut redémarrer le serveur. De la même manière qu’il faut automatiser les patchs, il faut automatiser des reboot régulier des serveurs.
+### Interdire les mots de passe
 
-## Gestion des clé d’accès au serveur
-
-L’accès aux serveurs DOIT s’effectuer via des clés SSH, il ne faut jamais utiliser les login / mot de passe. La clé privée SSH NE DOIT PAS être échangée et DOIT être protégée par un mot de passe. Pour interdire les connexions ssh via mot de passe, il faut s’assurer que la directive ci dessous soit renseignée dans le fichier _sshd_config_
+Créer le fichier `/etc/ssh/sshd_config.d/00-securite.conf` :
 
 ````
 PasswordAuthentication no
-````
-
-L’utilisateur Root ne doit pas pouvoir se loguer à distance.
-
-````
+KbdInteractiveAuthentication no
 PermitRootLogin no
 ````
 
-## Génération d’une clé SSH sous windows
+OpenSSH retient la première valeur lue : le préfixe `00-` fait passer ce fichier avant les autres, comme celui que cloud-init peut créer.
 
-Il faut utilisé l’outil [puttyGen](http://www.chiark.greenend.org.uk/~sgtatham/putty/download.html). Il faut lancer la programme et aller dans Key / « Generate Pair Key » (attention, il faut agiter la souris du PC pour générer de l’aléatoire). Dans la partie commentaire, il faut mettre un commentaire permettant d’identifier la clé, il faut aussi saisir un mot de passe pour protéger la clé.
-<img src="/images/puttygen-1.png" class="img-fluid" alt="putty">
-
-Enfin, il faut :
-
-1. sauvegarder la clé privée (save private key) et ne l’envoyer à personne.
-2. Envoyer le contenu de la fenêtre qui commence par ssh-rsa AAA…… à l’administrateur du serveur. Ce contenu correspond à la clé publique.
-3. L’administrateur du serveur doit ajouter dans le fichier .ssh/authorized_keys de l’utilisateur unix avec lequel la clé pourra être utilisée.
-
-## Reboot
-
-Il faut configurer un reboot régulier du serveur.
-
-## Ntpd
-
-Permet de garder le serveur à l’heure : https://help.ubuntu.com/14.04/serverguide/NTP.html
-
-## Suppression des noyaux non utilisés
-
-Les mises à jour de sécurité mettent à jour le noyau et laisse sur le serveur des noyaux non utilisé, pour les purger, il faut :
+Vérifier la configuration, puis redémarrer le service :
 
 ````
-/usr/bin/dpkg -l 'linux-*' | /bin/sed '/^ii/!d;/'"$(uname -r | /bin/sed "s/\(.*\)-\([^0-9]\+\)/\1/")"'/d;s/^[^ ]* [^ ]* \([^ ]*\).*/\1/;/[0-9]/!d' | /usr/bin/xargs sudo /usr/bin/apt-get -y purge
+sudo sshd -t
+sudo systemctl restart ssh
+````
+
+Garder la session ouverte et tester la connexion par clé depuis un autre terminal, pour ne pas se retrouver enfermé dehors.
+
+## Mises à jour de sécurité
+
+Le paquet `unattended-upgrades`, installé par défaut, applique chaque jour les [correctifs de sécurité d'Ubuntu](https://ubuntu.com/security/notices) ([documentation](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)).
+
+Certains correctifs, comme ceux du noyau, ne prennent effet qu'après un redémarrage. Pour redémarrer automatiquement quand c'est nécessaire, et supprimer les anciens noyaux, créer le fichier `/etc/apt/apt.conf.d/52unattended-upgrades-local` :
+
+````
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+````
+
+Pour vérifier sans rien installer :
+
+````
+sudo unattended-upgrade --dry-run --debug
+````
+
+Les dépôts ajoutés à la main ne sont pas concernés : il faut les déclarer ou les mettre à jour soi-même.
+
+## Fail2ban
+
+[Fail2ban](https://github.com/fail2ban/fail2ban) bannit pendant un temps donné les adresses IP qui multiplient les échecs de connexion :
+
+````
+sudo apt install fail2ban
+````
+
+Créer le fichier `/etc/fail2ban/jail.d/sshd.local` :
+
+````
+[sshd]
+enabled = true
+maxretry = 5
+findtime = 10m
+bantime = 1h
+ignoreip = 127.0.0.1/8 ::1
+````
+
+Ajouter vos adresses IP de confiance à `ignoreip`. Redémarrer ensuite le service et vérifier son état :
+
+````
+sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd
+````
+
+D'autres filtres sont disponibles dans `/etc/fail2ban/filter.d`. Il est aussi possible d'écrire un filtre pour votre application, à condition qu'elle écrive les échecs de connexion dans ses logs.
+
+## Heure du serveur
+
+Une heure juste est nécessaire pour les certificats et les logs. Ubuntu la synchronise par défaut. Pour le vérifier :
+
+````
+timedatectl
 ````
 
 ## Apache
 
-Ce chapitre décrit les différents paramètres à corriger dans la configuration apache suite à son installation.
-
-### Redirection des pages d’erreur
-
-L’objectif de ce point est d’afficher des pages d’erreur propre aux utilisateurs et d’éviter d’afficher des pages d’erreur contenant le numéro de version du serveur ou tout autres informations.
-Pour cela, il faut écrire une page d’erreur et la mettre dans le DocRoot de apache.
-Fichier _/etc/apache2/conf-enabled/localized-error-pages.conf_
+Créer le fichier `/etc/apache2/conf-available/zz-securite.conf` avec les réglages ci-dessous. Le préfixe `zz-` le fait lire en dernier, pour qu'il l'emporte sur les fichiers fournis par Ubuntu.
 
 ````
-ErrorDocument 500 /error.html
-ErrorDocument 404 /error.html
-ErrorDocument 404 /error.html
-ErrorDocument 402 /error.html
-````
-
-### HTTPS
-
-Supprimer les mécanismes HTTPs obsolète :
-
-````
-SSLHonorCipherOrder on
-SSLProtocol all -SSLv2 -SSLv3
-SSLCipherSuite ALL:!DH:!EXPORT:!RC4:+HIGH:+MEDIUM:!LOW:!aNULL:!eNULL
-````
-
-### Signature du serveur
-
-L’objectif est de faire en sorte que le serveur retourne le moins d’information possible.
-
-Editer le fichier /etc/apache2/conf-available/security.conf et ajuster les variables ci dessous :
-
-````
-ServerSignature Off
+# Ne pas afficher la version du serveur
 ServerTokens Prod
+ServerSignature Off
+TraceEnable Off
+
+# Pages d'erreur personnalisées, à créer à la racine du site
+ErrorDocument 403 /error.html
+ErrorDocument 404 /error.html
+ErrorDocument 500 /error.html
+
+# Ne pas lister le contenu des répertoires
+<Directory /var/www/>
+    Options -Indexes
+</Directory>
+
+# HTTPS : TLS 1.2 et 1.3 uniquement
+SSLProtocol -all +TLSv1.2 +TLSv1.3
+SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+SSLHonorCipherOrder off
+
+# Interdire l'affichage du site dans une iframe d'un autre site (clickjacking)
+Header always set Content-Security-Policy "frame-ancestors 'self'"
+Header always set X-Frame-Options "SAMEORIGIN"
+
+# Empêcher le navigateur de deviner le type des fichiers
+Header always set X-Content-Type-Options "nosniff"
 ````
 
-Installer le mod-security2 d’apache :
+Puis l'activer :
 
 ````
-apt-get install libapache2-mod-security2
+sudo a2enmod ssl headers
+sudo a2enconf zz-securite
+sudo apache2ctl configtest
+sudo systemctl restart apache2
 ````
 
-Créer le fichier _/etc/modsecurity/modsecurity.conf_ et y mettre le contenu ci-dessous :
+Le [générateur de Mozilla](https://ssl-config.mozilla.org/) donne des réglages TLS à jour. Un réglage présent dans un `VirtualHost` l'emporte sur ce fichier : vérifier aussi la configuration de chaque site, surtout si elle a été créée par Certbot.
 
-````
-SecServerSignature " "
-````
+Si l'application envoie déjà un en-tête `Content-Security-Policy`, y ajouter `frame-ancestors` plutôt que d'en envoyer un second.
 
-### Clickjacking
+## Outils de contrôle
 
-Empêcher le Clickjacking.
+- [Lynis](https://cisofy.com/lynis/) : audit de la configuration du serveur.
+- [Nmap](https://nmap.org/) : ports visibles depuis l'extérieur.
+- [OpenVAS](https://www.openvas.org/) : recherche de vulnérabilités connues.
 
-````
-<ifModule mod_headers.c>
-    Header set X-XSS-Protection "1; mode=block"
-    Header always append X-Frame-Options SAMEORIGIN
-    Header set X-Content-Type-Options: "nosniff”
-</ifModule>
-````
-
-### Interdire de lister les répertoires
-
-L’objectif est d’empecher des lires les répertoires présents sur le serveur et d’exposer des fichiers secret par accident.
-
-Supprimer toutes les options Indexes de la conf apache.
-
-## Php
-
-Ce chapitre décrit les différents paramètres à corriger dans la configuration php suite à son installation.
-
-### Sécurisation des cookies
-
-Fichier _/etc/php5/apache2/php.ini_
-
-````
-session.cookie_secure = On (si mise en place du HTTPS)
-session.cookie_httponly = On
-````
-
-Si vous utilisez la fonction setcookie, il faut mette les paramètres secure et httponly à true.
-
-````
-setcookie($_SERVER["cookie-name"],$result->access_token, time()+3600*24*365*10, "/", $_SERVER['HTTP_HOST'], true, true);
-````
-
-### Suppression des headers
-
-Dans le fichier _/etc/php5/apache2/php.ini_ mettre la variable expose_php à off
-
-## AWS
-
-Ce chapitre décrit comment profiter d’AWS pour augmenter la sécurité.
-
-### Utilisateurs AWS
-
-Chaque utilisateurs doit disposer un compte individuel d’accès à AWS.
-
-### Groupe de sécurité
-
-Chaque serveur doit être placé dans un groupe de séucité correspondant à son rôle. Seul les ports nécessaires doivent être autorisés par le groupe de sécurité.
-
-### Logs des actions AWS
-
-CloudTrail doit être activé sur la console AWS.
-
-### Centralisation des logs
-
-Les logs doivent être centralisés dans CloudWatch.
-
-Pour cela, il faut créer un clé dans IAM avec les droits ci dessous :
-
-````
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Action": [
-        "logs:*"
-      ],
-      "Resource": [
-        "arn:aws:logs:*:*:*"
-      ]
-    }
-  ]
-}
-````
-
-Puis lancer les commandes ci-dessous :
-
-````
-wget https://s3.amazonaws.com/aws-cloudwatch/downloads/latest/awslogs-agent-setup.py
-sudo python ./awslogs-agent-setup.py --region eu-west-1
-````
-
-Renseigner les points demandés.
-
-Le fichier de configuration se trouve _/var/awslogs/etc/awslogs.conf_.
-
-Voici un exemple d’un bloc de configuration qu’il faut afficher par fichier :
-
-````
-[/var/log/syslog]
-datetime_format = %Y-%m-%d %H:%M:%S
-file = /var/log/syslog
-buffer_duration = 5000
-log_stream_name = /var/log/syslog
-initial_position = start_of_file
-log_group_name = AppliName
-````
-
-### Création d’alarme sur les logs
-
-Vous pouvez ajouter des alarmes sur des paterns présents dans les logs. Par exemple, 10 tentatives de connexion infructueuse en 5 minutes.
-
-## Outils de contrôle de sécurité
-
-1. OpenVAS
-2. Nmap
-3. Skipfish
-4. Wapiti
-5. Wikto
-6. Lyris / lynis
-7. Chkrootkit
+Ne lancer ces outils que sur des serveurs dont vous avez la charge.
