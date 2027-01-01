@@ -8,6 +8,7 @@ menus: solr
 # Solr
 
 ## Documents enfant et parent
+
 [Solr](http://lucene.apache.org/solr/) permet de gérer des documents enfant et parent.
 
 Ceci peut être pratique pour modéliser des listes de documents.
@@ -15,7 +16,9 @@ Ceci peut être pratique pour modéliser des listes de documents.
 La documentation de solr est [ici](https://cwiki.apache.org/confluence/display/solr/Other+Parsers#OtherParsers-BlockJoinQueryParsers).
 
 ### Création d’un document
+
 La syntaxe permet de déclarer des enfants est relativement simple, il faut insérer une balise doc dans la balise docdu parent comme ceci :
+
 ````
 <add>
   <doc>
@@ -57,6 +60,7 @@ Cette requête retourne tous les parents qui ont un enfant qui contient unique l
 ````
 
 Cette requête retourne tous les parents qui ont un enfant qui contient enfant le champ comments :
+
 ````
 {!parent which="content_type:parentDocument"} comments:enfant
 ````

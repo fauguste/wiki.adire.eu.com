@@ -1,7 +1,7 @@
 services:
   web:
     container_name: wiki
-    image: ghcr.io/gohugoio/hugo:v0.174.0
+    image: ghcr.io/gohugoio/hugo:v0.174.0@sha256:c42268812f02da6500283ca4969a4eb93fe95a640a97765aa578e003cc0e3b40
     volumes:
       - .:/project
     command: server --bind 0.0.0.0 --port 4000 --baseURL http://localhost:4000/

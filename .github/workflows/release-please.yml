@@ -1,0 +1,73 @@
+name: Release-please
+
+# Crée / met à jour une PR de release qui agrège les Conventional Commits
+# arrivés sur master depuis la dernière release. Quand on merge cette PR :
+#   - un tag SemVer est créé (vX.Y.Z)
+#   - une release GitHub est publiée avec les release notes
+#   - le CHANGELOG.md est mis à jour
+#   - .release-please-manifest.json est bumpé
+#
+# Déclenchement MANUEL uniquement : on lance le workflow depuis l'onglet
+# Actions (ou `gh workflow run release-please`) quand on souhaite préparer
+# une release. Cela évite qu'une release PR s'ouvre / se mette à jour à
+# chaque push sur master.
+#
+# Doc : https://github.com/googleapis/release-please-action
+#
+# ⚠️  Limitation GITHUB_TOKEN :
+# Les PRs créées par GITHUB_TOKEN ne déclenchent PAS les autres workflows
+# (pre-commit, gitleaks, etc.). Pour activer la CI sur la release PR :
+#   1. créer un Personal Access Token (fine-grained, scope contents+PR)
+#      ou une GitHub App
+#   2. l'ajouter en secret `RELEASE_PLEASE_TOKEN`
+#   3. décommenter le `token:` ci-dessous
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# Aucun droit au niveau du workflow : chaque job déclare les siens, pour
+# qu'un job ajouté plus tard ne parte pas en écriture par défaut
+# (OpenSSF Scorecard « Token-Permissions »).
+permissions: {}
+
+jobs:
+  release-please:
+    name: Release-please
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    permissions:
+      contents: write # tag, release GitHub, CHANGELOG.md
+      pull-requests: write # PR « chore: release X.Y.Z »
+      issues: write # labels « autorelease: pending / tagged »
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: .release-please-config.json
+          manifest-file: .release-please-manifest.json
+          # token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+  # Une release créée avec GITHUB_TOKEN n'émet pas l'événement `release` vers
+  # les autres workflows : deploy.yml ne partirait pas. `workflow_dispatch` est
+  # l'exception documentée, on lance donc le déploiement explicitement, sur le
+  # tag (même identité OIDC que pour une release créée à la main).
+  deploy:
+    name: Lancer le déploiement
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # déclencher deploy.yml
+    steps:
+      - name: Déclencher deploy.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f publier=true
