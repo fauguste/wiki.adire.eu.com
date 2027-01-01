@@ -16,11 +16,13 @@ Les tests ont été effectués avec [solr 7.5.0](https://lucene.apache.org/solr/
 ## Configuration de solr.
 
 Ajout dans le fichier `solrconfig.xml` des librairies nécessaires à l'import des fichiers :
+
 ````
 <lib dir="${solr.install.dir:../../../..}/dist/" regex="solr-dataimporthandler-.*\.jar" />
 ````
 
 Déclarer l'url d'import dans le fichier `solrconfig.xml`  :
+
 ````
 <requestHandler name="/dataimport" class="solr.DataImportHandler">
   <lst name="defaults">
@@ -30,6 +32,7 @@ Déclarer l'url d'import dans le fichier `solrconfig.xml`  :
 ````
 
 Il faut ensuite déclarer les champs utilisés dans le fichier `managed-schema` :
+
 ````
 <field name="id" type="string" indexed="true" stored="true" multiValued="false"/>
 <field name="category" type="string" indexed="true" stored="true" multiValued="false"/>
@@ -42,6 +45,7 @@ Il faut ensuite déclarer les champs utilisés dans le fichier `managed-schema` 
 ````
 
 Il faut créer un fichier `data-config.xml` avec le contenu suivant (voir les commentaires):
+
 ````
 <dataConfig>
   <!--

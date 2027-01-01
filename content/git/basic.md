@@ -6,6 +6,7 @@ title: Basics
 menus: git
 ---
 # git
+
 Git est un outil de gestion de configurations.
 
 Cette article liste 2/3 commandes facile à oublier 🙂
@@ -56,6 +57,7 @@ git push
 ````
 
 ## Changement de Git
+
 Si le projet change de propriétaire, il faut
 
 ````

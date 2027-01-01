@@ -7,7 +7,6 @@ menus: git
 ---
 # git branch
 
-
 ## Suppression d'une branche locale
 
 ````

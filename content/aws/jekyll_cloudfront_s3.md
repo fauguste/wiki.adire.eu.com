@@ -17,6 +17,7 @@ Cet article décrit comment héberger un site web statique généré par jekyll 
 ## Mise en oeuvre S3
 
 Créer un bucket S3 avec la visibilité publique et les options suivantes :
+
 - _Hébergement de site Web statique_ doit être activé. Le point de terminaison doit être noté car il sera utilisé pour la mise en œuvre de cloudfront.
 - La _stratégie de compartiment_ (onglet autorisation) doit être configuré avec l’option ci-dessous (remplacer BUCKETNAME par le nom de votre bucket) :
   ````
@@ -36,6 +37,7 @@ Créer un bucket S3 avec la visibilité publique et les options suivantes :
 
 Pour terminer la configuration de S3, il faut activer l'option `Static website hosting` / `Use this bucket to host a website`.
 Il faut noter le `endpoint` présent dans cette option qui sera utilisé dans la configuration de cloud front.
+
 ## Créer un compte IAM permettant à travis de publier le site dans s3
 
 Il faut d'abord créer une policy dans la console IAM permettant de lire et écrire dans le bucket.
@@ -49,6 +51,7 @@ Il faut ensuite ajouter la clé générée dans la configuration de travis CI :
 Le déploiement  utilise l'utilitaire [s3_website](https://www.npmjs.com/package/s3-website).
 
 Voici le fichier `.travis.yml` à configurer pour que le site soit publié dans un bucket S3 à chaque tag posé.
+
 ````
 language: ruby
 rvm:
@@ -88,6 +91,7 @@ deploy:
 ````
 
 Le fichier `script/cibuild` :
+
 ````bash
 #!/usr/bin/env bash
 set -e # halt script on error
@@ -105,6 +109,7 @@ s3_website push
 ````
 
 et le fichier `s3_website.yml`
+
 ````
 s3_id: <%= ENV['S3_ACCESS_KEY_ID'] %>
 s3_secret: <%= ENV['S3_SECRET_KEY'] %>
@@ -118,11 +123,13 @@ ignore_on_server:
  - script
  - deploy
 ````
+
 ## Mise en oeuvre CloudFront
 
-*Prérequis* : Disposer d'un certificat HTTPS valide dans AWS certificate manager.
+_Prérequis_ : Disposer d'un certificat HTTPS valide dans AWS certificate manager.
 
 Il faut créer avec distribution Web CloudFront avec les caractéristiques suivantes :
+
 - `Origin Domain Name` : endpoint de S3 (Cf. configuration de S3)
 - `Viewer Protocol Policy` : Redirect HTTP to HTTPS
 - `Alternate Domain Names` : Mettre le nom de domaine du site.
@@ -131,6 +138,7 @@ Il faut créer avec distribution Web CloudFront avec les caractéristiques suiva
 Laissez les autres options par défaut.
 
 Pour terminer, il faut renseigner ajouter l'enregistrement DNS :
+
 ````
 domaine CNAME XXXXXXXXXXX.cloudfront.net.
 ````
