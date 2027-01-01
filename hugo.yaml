@@ -1,5 +1,7 @@
 baseURL: https://wiki.adire.eu.com/
 title: Adire Wiki
+defaultContentLanguage: fr
+locale: fr-FR
 
 params:
   description: Bienvenue sur la base de connaissance de la société Adire.
