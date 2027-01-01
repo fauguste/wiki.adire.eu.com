@@ -6,19 +6,21 @@
 
 ## Prérequis
 
-Ruby 4.0 et [jekyll](https://jekyllrb.com/docs/installation/), ou Docker.
+[Hugo](https://gohugo.io/installation/) 0.174 ou plus récent, ou Docker.
 
 ## Lancer un serveur local
 ````
-bundle install
-bundle exec jekyll serve
+hugo server
 ````
 
-Ou avec Docker :
+Ou avec Docker (http://localhost:4000) :
 ````
 docker compose up
 ````
 
+## Ajouter une page
+
+Créer un fichier Markdown dans `content/`. L'entête `url` fixe son adresse et `menus` le menu où elle apparaît (`aws`, `git`, `ubuntu` ou `solr`).
 
 ## License
 [![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2Ffauguste%2Fwiki.adire.eu.com.svg?type=large)](https://app.fossa.io/projects/git%2Bgithub.com%2Ffauguste%2Fwiki.adire.eu.com?ref=badge_large)

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Publish _site to S3 with the AWS CLI (replaces s3_website, which is abandoned).
+# Publish public to S3 with the AWS CLI (replaces s3_website, which is abandoned).
 set -euo pipefail
 
 bucket="s3://wiki.adire.eu.com"
 cache="public, no-transform, max-age=1200, s-maxage=1200"
 
 # HTML is sent separately so that it keeps an explicit utf-8 charset.
-aws s3 cp _site "$bucket" --recursive --exclude "*" --include "*.html" \
+aws s3 cp public "$bucket" --recursive --exclude "*" --include "*.html" \
   --content-type "text/html; charset=utf-8" --cache-control "$cache"
-aws s3 sync _site "$bucket" --exclude "*.html" --cache-control "$cache"
+aws s3 sync public "$bucket" --exclude "*.html" --cache-control "$cache"
 
 # Remove what no longer exists in the site, except the files kept on the server.
-aws s3 sync _site "$bucket" --delete --size-only --cache-control "$cache" \
+aws s3 sync public "$bucket" --delete --size-only --cache-control "$cache" \
   --exclude "Readme.md" --exclude "script/*" --exclude "deploy"
