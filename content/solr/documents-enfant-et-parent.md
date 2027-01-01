@@ -1,23 +1,33 @@
 ---
 url: /solr/documents-enfant-et-parent/
 tags: [solr]
-description: Gestion des documents enfants et parents dans solr.
+description: Gestion des documents enfants et parents dans Solr.
 title: Documents enfant et parent
 menus: solr
 ---
-# Solr
+# Documents enfant et parent dans Solr
 
-## Documents enfant et parent
+[Solr](https://solr.apache.org/) permet de gérer des documents enfants et parents. C'est pratique pour modéliser des listes de documents.
 
-[Solr](http://lucene.apache.org/solr/) permet de gérer des documents enfant et parent.
+La documentation de Solr décrit [l'indexation](https://solr.apache.org/guide/solr/latest/indexing-guide/indexing-nested-documents.html) et [la recherche](https://solr.apache.org/guide/solr/latest/query-guide/block-join-query-parser.html) de ces documents.
 
-Ceci peut être pratique pour modéliser des listes de documents.
+## Déclaration des champs
 
-La documentation de solr est [ici](https://cwiki.apache.org/confluence/display/solr/Other+Parsers#OtherParsers-BlockJoinQueryParsers).
+Solr n'ajoute pas automatiquement au schéma les champs utilisés seulement par les enfants. Il faut donc les déclarer, ici pour une collection nommée `COLLECTION` :
 
-### Création d’un document
+````
+curl -H 'Content-Type: application/json' http://localhost:8983/solr/COLLECTION/schema -d '{
+  "add-field": [
+    {"name": "title", "type": "text_general"},
+    {"name": "comments", "type": "text_general"},
+    {"name": "content_type", "type": "string"}
+  ]
+}'
+````
 
-La syntaxe permet de déclarer des enfants est relativement simple, il faut insérer une balise doc dans la balise docdu parent comme ceci :
+## Création d'un document
+
+Les enfants se déclarent dans un champ du parent, ici `enfants`, qui contient une balise `doc` par enfant :
 
 ````
 <add>
@@ -25,42 +35,46 @@ La syntaxe permet de déclarer des enfants est relativement simple, il faut ins�
     <field name="id">parent1</field>
     <field name="title">parent 1</field>
     <field name="content_type">parentDocument</field>
-    <doc>
-      <field name="id">enfant1</field>
-      <field name="comments">enfant multiple 1</field>
-      <field name="content_type">childDocument</field>
-    </doc>
-    <doc>
-      <field name="id">enfant2</field>
-      <field name="comments">enfant multiple 1</field>
-      <field name="content_type">childDocument</field>
-    </doc>
+    <field name="enfants">
+      <doc>
+        <field name="id">enfant1</field>
+        <field name="comments">enfant multiple 1</field>
+        <field name="content_type">childDocument</field>
+      </doc>
+      <doc>
+        <field name="id">enfant2</field>
+        <field name="comments">enfant multiple 2</field>
+        <field name="content_type">childDocument</field>
+      </doc>
+    </field>
   </doc>
   <doc>
     <field name="id">parent2</field>
     <field name="title">parent 2</field>
     <field name="content_type">parentDocument</field>
-    <doc>
-      <field name="id">enfant1</field>
-      <field name="comments">enfant unique</field>
-      <field name="content_type">childDocument</field>
-    </doc>
+    <field name="enfants">
+      <doc>
+        <field name="id">enfant3</field>
+        <field name="comments">enfant unique</field>
+        <field name="content_type">childDocument</field>
+      </doc>
+    </field>
   </doc>
 </add>
 ````
 
-### Recherche
+Chaque document, enfant compris, doit avoir un identifiant unique dans toute la collection.
 
-#### Recherche sur les parents
+## Recherche sur les parents
 
-Cette requête retourne tous les parents qui ont un enfant qui contient unique le champ comments :
-
-````
-{!parent which="content_type:parentDocument"} comments:unique
-````
-
-Cette requête retourne tous les parents qui ont un enfant qui contient enfant le champ comments :
+Cette requête retourne les parents dont un enfant contient « unique » dans le champ `comments` :
 
 ````
-{!parent which="content_type:parentDocument"} comments:enfant
+{!parent which="content_type:parentDocument"}comments:unique
+````
+
+Cette requête retourne les parents dont un enfant contient « enfant » dans le champ `comments` :
+
+````
+{!parent which="content_type:parentDocument"}comments:enfant
 ````

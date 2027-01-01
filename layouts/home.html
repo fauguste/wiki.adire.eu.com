@@ -1,0 +1,14 @@
+{{ define "main" }}
+{{ .Content }}
+{{- /* The list of articles follows the menus. */ -}}
+{{- range $item := site.Menus.header }}
+{{- with index site.Menus $item.Identifier }}
+<h2>{{ $item.Name }}</h2>
+<ul>
+  {{- range . }}
+  <li><a href="{{ .URL }}">{{ .Name }}</a>{{ with .Page }} : {{ .Description }}{{ end }}</li>
+  {{- end }}
+</ul>
+{{- end }}
+{{- end }}
+{{ end }}
