@@ -1,12 +1,7 @@
 ---
-# Feel free to add content and custom Front Matter to this file.
-# To modify the layout, see https://jekyllrb.com/docs/themes/#overriding-theme-defaults
-
-layout: default
-permalink: /ubuntu/securisation.html
-tags: git
+url: /ubuntu/securisation.html
+tags: [git]
 description: Sécurisation des serveurs Ubuntu
-
 title: Sécurisation
 menus: ubuntu
 ---

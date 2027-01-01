@@ -1,10 +1,6 @@
 ---
-# Feel free to add content and custom Front Matter to this file.
-# To modify the layout, see https://jekyllrb.com/docs/themes/#overriding-theme-defaults
-
-layout: default
-permalink: /solr/documents-enfant-et-parent/
-tags: solr
+url: /solr/documents-enfant-et-parent/
+tags: [solr]
 description: Gestion des documents enfants et parents dans solr.
 title: Documents enfant et parent
 menus: solr

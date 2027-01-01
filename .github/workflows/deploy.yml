@@ -12,12 +12,11 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
-    - uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: '4.0'
-        bundler-cache: true
-    - name: Build
-      run: bundle exec jekyll build --future
+    - name: Build the site
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" \
+        -v "${{ github.workspace }}:/project" \
+        ghcr.io/gohugoio/hugo:v0.174.0 build --panicOnWarning
     - name: Deploy
       run: bash deploy
       env:

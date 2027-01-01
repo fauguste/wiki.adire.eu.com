@@ -1,0 +1,16 @@
+name: Wiki Adire Site
+
+on: [push]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Build the site
+      run: |
+        docker run --rm --user "$(id -u):$(id -g)" \
+        -v "${{ github.workspace }}:/project" \
+        ghcr.io/gohugoio/hugo:v0.174.0 build --panicOnWarning

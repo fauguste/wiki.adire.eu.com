@@ -1,10 +1,7 @@
 ---
-
-layout: default
-permalink: /aws/website_jekyll_cloudfront_s3/
-tags: jekyll cloudfront S3 travis
+url: /aws/website_jekyll_cloudfront_s3/
+tags: [jekyll, cloudfront, S3, travis]
 description: Création d'un site web statique en utilisant jekyll, S3 et cloud Front en utilisant travici pour publier le site.
-
 title: Jekyll, cloudfront et S3.
 menus: aws
 ---
@@ -15,27 +12,27 @@ menus: aws
 [Jekyll](https://jekyllrb.com/) est logiciel permettant de transformer du texte en un site web site.
 Cet article décrit comment héberger un site web statique généré par jekyll sur AWS avec l'architecture ci-dessous :
 
-<img src="/images/jekyll_s3_cloudfront.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_cloudfront">
+<p><img src="/images/jekyll_s3_cloudfront.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_cloudfront"></p>
 
 ## Mise en oeuvre S3
 
 Créer un bucket S3 avec la visibilité publique et les options suivantes :
 - _Hébergement de site Web statique_ doit être activé. Le point de terminaison doit être noté car il sera utilisé pour la mise en œuvre de cloudfront.
 - La _stratégie de compartiment_ (onglet autorisation) doit être configuré avec l’option ci-dessous (remplacer BUCKETNAME par le nom de votre bucket) :
-````
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "PublicReadGetObject",
-            "Effect": "Allow",
-            "Principal": "*",
-            "Action": "s3:GetObject",
-            "Resource": "arn:aws:s3:::BUCKETNAME/*"
-        }
-    ]
-}
-````
+  ````
+  {
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Sid": "PublicReadGetObject",
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": "s3:GetObject",
+              "Resource": "arn:aws:s3:::BUCKETNAME/*"
+          }
+      ]
+  }
+  ````
 
 Pour terminer la configuration de S3, il faut activer l'option `Static website hosting` / `Use this bucket to host a website`.
 Il faut noter le `endpoint` présent dans cette option qui sera utilisé dans la configuration de cloud front.
@@ -45,7 +42,7 @@ Il faut d'abord créer une policy dans la console IAM permettant de lire et écr
 
 Il faut ensuite ajouter la clé générée dans la configuration de travis CI :
 
-<img src="/images/jekyll_s3_config_travis.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_travisconfig">
+<p><img src="/images/jekyll_s3_config_travis.png" width="512" class="img-fluid border rounded" alt="jekyll_s3_travisconfig"></p>
 
 ## Configuration de travis
 
