@@ -1,5 +1,7 @@
 ---
 url: /solr/documents-enfant-et-parent/
+aliases:
+  - /solr/documents-enfant-et-parent.html
 tags: [solr]
 description: Gestion des documents enfants et parents dans Solr.
 title: Documents enfant et parent

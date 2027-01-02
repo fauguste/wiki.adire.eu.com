@@ -1,5 +1,7 @@
 ---
 url: /aws/api_gateway/
+aliases:
+  - /aws/api_gateway.html
 tags: [aws, api-gateway]
 description: Exposer une API sur internet avec Amazon API Gateway et en restreindre l'accès.
 title: Amazon API Gateway
