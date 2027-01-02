@@ -5,6 +5,8 @@ aliases:
   - /git/branch/
   - /git/merge/
   - /git/rebase/
+  - /git/basics.html
+  - /git/rebase.html
 tags: [git]
 description: Les commandes Git utiles et faciles à oublier.
 title: "Git : aide-mémoire"
